@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://theshadowninjagmd.github.io/chess-sus/sitemap.xml
