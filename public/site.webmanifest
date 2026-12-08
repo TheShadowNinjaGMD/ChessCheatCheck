@@ -1,6 +1,6 @@
 {
-  "name": "Fair Play Check",
-  "short_name": "Fair Play",
+  "name": "ChessCheatCheck",
+  "short_name": "CheatCheck",
   "description": "Statistical fair-play analysis of public Chess.com data.",
   "start_url": "./",
   "display": "standalone",

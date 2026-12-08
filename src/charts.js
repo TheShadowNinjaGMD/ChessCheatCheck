@@ -5,7 +5,7 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;'
 const W = 520, H = 280, L = 36, R = 12, T = 12, B = 26
 
 export function scatterChart(games) {
-  const pts = games.filter(g => g.accuracy !== null).map(g => ({ x: g.moves, y: g.accuracy, sus: g.moves >= 20 && g.accuracy >= 94 }))
+  const pts = games.filter(g => g.accuracy !== null).map(g => ({ x: g.moves, y: g.accuracy, sus: g.moves >= 20 && g.accuracy >= 94, sf: g.accSource === 'stockfish' }))
   if (!pts.length) return '<div class="empty">No reviewed games with accuracy data in this sample.</div>'
   const xMax = Math.max(60, ...pts.map(p => p.x + 5)), yMin = 30, yMax = 100
   const X = v => L + (v / xMax) * (W - L - R)
@@ -14,7 +14,7 @@ export function scatterChart(games) {
   for (let y = 40; y <= 100; y += 20) s += `<line x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}" stroke="rgba(255,255,255,.06)"/><text x="${L - 8}" y="${Y(y) + 4}" text-anchor="end" class="ax">${y}%</text>`
   for (let x = 0; x <= xMax; x += 20) s += `<text x="${X(x)}" y="${H - 6}" text-anchor="middle" class="ax">${x}</text>`
   s += `<rect x="${X(20)}" y="${Y(100)}" width="${X(xMax) - X(20)}" height="${Y(94) - Y(100)}" rx="6" fill="${RED}" fill-opacity=".14" stroke="${RED}" stroke-opacity=".45" stroke-dasharray="3 3"/>`
-  pts.forEach(p => { s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="5" fill="${p.sus ? RED : BLUE}" fill-opacity=".9" stroke="rgba(255,255,255,.5)" stroke-width=".75" data-tip="${p.x} moves · ${p.y.toFixed(1)}%"/>` })
+  pts.forEach(p => { s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="5" fill="${p.sus ? RED : BLUE}" fill-opacity=".9" stroke="rgba(255,255,255,.5)" stroke-width=".75" data-tip="${p.x} moves · ${p.y.toFixed(1)}%${p.sf ? '<br>Stockfish estimate' : ''}"/>` })
   return s + '</svg>'
 }
 

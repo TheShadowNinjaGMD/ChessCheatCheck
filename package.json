@@ -1,19 +1,24 @@
 {
-  "name": "chess-sus",
+  "name": "chesscheatcheck",
   "private": true,
   "version": "1.0.0",
-  "description": "Fair Play Check: statistical fair-play analysis of public Chess.com data, in a liquid-glass UI.",
+  "description": "ChessCheatCheck: statistical fair-play analysis of public Chess.com data, in a liquid-glass UI.",
   "type": "module",
   "license": "MIT",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "serve": "vite build && npx serve dist",
-    "test:live": "node scripts/live-test.mjs"
+    "serve": "npm run build && npx serve dist",
+    "test:live": "node scripts/live-test.mjs",
+    "test:engine": "node scripts/engine-test.mjs",
+    "predev": "node scripts/copy-stockfish.mjs",
+    "prebuild": "node scripts/copy-stockfish.mjs",
+    "postinstall": "node scripts/copy-stockfish.mjs"
   },
   "dependencies": {
-    "chess.js": "^1.4.0"
+    "chess.js": "^1.4.0",
+    "stockfish": "^19.0.1"
   },
   "devDependencies": {
     "vite": "^8.4.1"

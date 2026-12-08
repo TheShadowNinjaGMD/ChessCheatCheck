@@ -10,7 +10,19 @@ const status = s => (s === null || s < 0.33 ? 'Normal' : s < 0.66 ? 'Notable' : 
 export const expectedAccuracy = elo => Math.min(92, 40 + 0.022 * elo)
 const clk = s => s.split(':').reduce((a, p) => a * 60 + parseFloat(p), 0)
 
-export function parseGame(raw, username) {
+/** Every SAN move in a PGN, independent of clock tags (Daily games have none). */
+export function extractSans(pgn) {
+  const text = (pgn || '').split('\n').filter(l => !l.startsWith('[')).join(' ')
+    .replace(/\{[^}]*\}/g, ' ').replace(/\([^)]*\)/g, ' ').replace(/\$\d+/g, ' ')
+    .replace(/\d+\.(\.\.)?/g, ' ').replace(/(1-0|0-1|1\/2-1\/2|\*)\s*$/, ' ')
+  return text.split(/\s+/).filter(Boolean)
+}
+
+// Replaying every move to read clocks is the expensive part of parsing (~10 ms a game). The move-time
+// heuristic only needs a solid recent sample, so only the newest games get it; older ones are counted cheaply.
+export const CLOCK_GAMES = 300
+
+export function parseGame(raw, username, withClocks = true) {
   const u = username.toLowerCase()
   const color = raw.white.username.toLowerCase() === u ? 'white' : 'black'
   const me = raw[color], opp = raw[color === 'white' ? 'black' : 'white']
@@ -21,12 +33,13 @@ export function parseGame(raw, username) {
     base = b; inc = i || 0
   }
   const movetext = (raw.pgn || '').split('\n').filter(l => !l.startsWith('[')).join(' ')
+  const sans = extractSans(raw.pgn)
   const re = /(\S+)\s*\{\[%clk ([\d:.]+)\]\}/g
   const chess = new Chess()
   const prev = { white: base, black: base }
   const times = []
   let ply = 0, lastCapSq = '', m
-  while ((m = re.exec(movetext))) {
+  while (withClocks && (m = re.exec(movetext))) {
     const san = m[1].replace(/^\d+\.+/, '')
     if (!san) continue
     const side = ply % 2 === 0 ? 'white' : 'black'
@@ -43,7 +56,7 @@ export function parseGame(raw, username) {
     lastCapSq = capture ? mv.to : ''
     ply++
   }
-  const moves = ply ? Math.ceil(ply / 2) : (movetext.match(/\d+\./g) || []).length
+  const moves = Math.ceil((ply || sans.length) / 2)
   const usable = Number.isFinite(base) && times.length > 8
   const body = usable ? times.slice(5).map(x => x.t) : []
   const cv = body.length > 8 && mean(body) > 0 ? std(body) / mean(body) : null
@@ -51,8 +64,24 @@ export function parseGame(raw, username) {
     url: raw.url, endTime: raw.end_time, timeClass: raw.time_class, timeControl: raw.time_control,
     color, result, moves, rating: me.rating, oppRating: opp.rating,
     accuracy: raw.accuracies ? raw.accuracies[color] : null,
+    accSource: raw.accuracies ? 'chess.com' : null,
+    sans,
     times: usable ? times : [], base, cv, score: 0
   }
+}
+
+/** Parse many games, yielding to the browser regularly so the page stays responsive. */
+export async function parseAll(raw, username, onProgress) {
+  const out = []
+  for (let i = 0; i < raw.length; i++) {
+    try { out.push(parseGame(raw[i], username, i < CLOCK_GAMES)) } catch { /* skip unparseable game */ }
+    if (i % 40 === 39) {
+      onProgress?.(i + 1, raw.length)
+      await new Promise(r => setTimeout(r, 0))
+    }
+  }
+  onProgress?.(raw.length, raw.length)
+  return out
 }
 
 function gameScore(g) {
@@ -67,8 +96,11 @@ function gameScore(g) {
   return s
 }
 
-export function analyze(profile, stats, raw) {
-  const games = raw.map(r => { try { return parseGame(r, profile.username) } catch { return null } }).filter(Boolean)
+export function analyze(profile, stats, raw, engineAcc = {}) {
+  const games = raw.map(r => { try { return r.sans ? r : parseGame(r, profile.username) } catch { return null } }).filter(Boolean)
+  games.forEach(g => {                                    // layer Stockfish estimates onto games Chess.com didn't review
+    if (g.accSource !== 'chess.com' && engineAcc[g.url] != null) { g.accuracy = engineAcc[g.url]; g.accSource = 'stockfish' }
+  })
   games.forEach(g => (g.score = gameScore(g)))
   const n = games.length
   const chrono = [...games].sort((a, b) => a.endTime - b.endTime)
@@ -106,13 +138,17 @@ export function analyze(profile, stats, raw) {
   games.forEach(g => { counts[g.timeClass] = (counts[g.timeClass] || 0) + 1 })
   const cls = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0]
   const cg = chrono.filter(g => g.timeClass === cls)
-  const delta = cg.length > 1 ? cg[cg.length - 1].rating - cg[0].rating : 0
-  const spanDays = cg.length > 1 ? Math.max(1, (cg[cg.length - 1].endTime - cg[0].endTime) / 86400) : 0
-  const climbScore = ramp(delta, 100, 300) * (spanDays <= 45 ? 1 : 0.6)
+  let delta = 0, spanDays = 0
+  for (let i = 0; i < cg.length; i++) {              // best rise inside any 45-day window
+    for (let j = i + 1; j < cg.length && cg[j].endTime - cg[i].endTime <= 45 * 86400; j++) {
+      if (cg[j].rating - cg[i].rating > delta) { delta = cg[j].rating - cg[i].rating; spanDays = Math.max(1, (cg[j].endTime - cg[i].endTime) / 86400) }
+    }
+  }
+  const climbScore = ramp(delta, 100, 300)
   metrics.push({
     key: 'climb', label: 'Rating Climb Speed', weight: 10, score: climbScore,
-    value: `${delta >= 0 ? '+' : ''}${delta}`, baseline: 'Expected: under +100 over a few weeks',
-    detail: `${cls} rating moved ${delta} points over ${spanDays.toFixed(0)} days in the sample.`, status: status(climbScore)
+    value: `${delta >= 0 ? '+' : ''}${delta}`, baseline: 'Expected: under +100 in 45 days',
+    detail: `Best ${cls} rise in any 45-day window of the sample: ${delta >= 0 ? '+' : ''}${delta} points over ${spanDays.toFixed(0)} days.`, status: status(climbScore)
   })
 
   // 4. Accuracy vs Elo
@@ -131,8 +167,8 @@ export function analyze(profile, stats, raw) {
     key: 'acc', label: 'Accuracy vs Elo', weight: 25, score: accScore, value: accValue,
     baseline: `Expected: ~${(expAcc - 4).toFixed(0)}–${(expAcc + 3).toFixed(0)}% at ${rating} Elo`,
     detail: rev.length
-      ? `${sus.length} of ${rev.length} reviewed games had 20+ moves and 94%+ accuracy (sample: ${rev.length}/${n} games have accuracy data).`
-      : 'No games in the sample have Chess.com accuracy data (only reviewed games include it). Heuristic excluded.',
+      ? `${sus.length} of ${rev.length} games with accuracy data had 20+ moves and 94%+ accuracy (sample: ${rev.length}/${n} games${rev.some(g => g.accSource === 'stockfish') ? `, ${rev.filter(g => g.accSource === 'stockfish').length} estimated with Stockfish` : ''}).`
+      : 'No games in the sample have Chess.com accuracy data (only reviewed games include it). Run the Stockfish check to estimate it.',
     status: status(accScore)
   })
 

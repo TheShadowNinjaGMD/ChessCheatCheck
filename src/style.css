@@ -179,3 +179,32 @@ input:focus-visible { outline: none; }
   .grid3 .metric:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 @media (max-width: 560px) { .grid3 .metric:last-child:nth-child(3n + 1) { grid-column: auto; } }
+
+/* ---------- Stockfish card ---------- */
+.engine { padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.eh { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 15px; font-weight: 600; }
+.eh .ml { color: var(--label); }
+.eopts { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.ecol { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.erow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.btn { border: 0; border-radius: 999px; padding: 10px 22px; font-size: 14px; font-weight: 600; cursor: pointer; transition: transform .15s, filter .15s; }
+.btn:active { transform: scale(.97); } .btn:disabled { opacity: .6; cursor: default; }
+.btn.primary { background: var(--blue); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 14px rgba(10,132,255,.35); }
+.btn.primary:hover { filter: brightness(1.1); }
+.btn.ghost { background: rgba(255,255,255,.1); color: var(--label); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+.btn.ghost:hover { background: rgba(255,255,255,.16); }
+.enote { font-size: 14px; line-height: 1.5; color: rgba(245,245,247,.9); }
+.enote.err { color: #FF453A; }
+.bar { height: 10px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,.4); }
+.bar i { display: block; height: 100%; width: 100%; border-radius: 99px; transform-origin: left; transform: scaleX(0); transition: transform .25s ease-out;
+  background: linear-gradient(90deg, #0A84FF, #64D2FF); box-shadow: 0 0 12px rgba(10,132,255,.6); position: relative; overflow: hidden; }
+.bar i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); background-size: 250% 100%; animation: shimmer 1.3s linear infinite; }
+.bmeta { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.bpct { font-size: 28px; font-weight: 700; letter-spacing: -.02em; min-width: 3.4ch; }
+
+/* segmented control: n equal segments (used by the engine card; the hero one stays at 3) */
+.seg[style*="--n"] { grid-template-columns: repeat(var(--n), 1fr); }
+.seg[style*="--n"] i { width: calc((100% - 6px) / var(--n)); }
+
+/* no entrance replay when the page re-renders after the engine finishes */
+#out.quiet .rise, #out.quiet .meter i { animation: none; }
