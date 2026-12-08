@@ -4,6 +4,13 @@
 
 # Fair Play Check
 
+<!-- badges:begin -->
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+![Top language](https://img.shields.io/github/languages/top/TheShadowNinjaGMD/ChessCheatCheck)
+[![Stars](https://img.shields.io/github/stars/TheShadowNinjaGMD/ChessCheatCheck?style=flat)](https://github.com/TheShadowNinjaGMD/ChessCheatCheck/stargazers)
+[![Live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://theshadowninjagmd.github.io/ChessCheatCheck/)
+<!-- badges:end -->
+
 **Is this Chess.com account suspicious? Let the numbers speak.**
 
 Statistical fair-play analysis of public Chess.com data, in a liquid-glass interface.
@@ -113,3 +120,16 @@ Statistical anomalies are not proof of cheating. Strong players on new accounts,
 ## Licence
 
 [MIT](LICENSE) © TheShadowNinjaGMD
+
+<!-- more-projects:begin -->
+## Check Out My Other Projects
+
+| Project | Type |
+|---|---|
+| [SwiftNote](https://github.com/TheShadowNinjaGMD/SwiftNote) | macOS app |
+| [Timely.app](https://github.com/TheShadowNinjaGMD/Timely.app) | Web app |
+| [cobra-chess](https://github.com/TheShadowNinjaGMD/cobra-chess) | Chess tool |
+| [Focus-Shade](https://github.com/TheShadowNinjaGMD/Focus-Shade) | macOS app |
+| [remindersmenubar](https://github.com/TheShadowNinjaGMD/remindersmenubar) | macOS app |
+| [All projects](https://theshadowninjagmd.github.io/) | Portfolio |
+<!-- more-projects:end -->
